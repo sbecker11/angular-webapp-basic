@@ -1,0 +1,19 @@
+<section class="hero">
+  <h1>Welcome</h1>
+  <ng-container *ngIf="auth.state$ | async as state">
+    <p class="lead">
+      {{
+        state.user
+          ? 'Welcome back, ' + state.user.displayName + '.'
+          : 'A small starting point: accounts, sign-in and profiles.'
+      }}
+    </p>
+    <div class="actions">
+      <a *ngIf="state.user; else visitor" class="btn btn-primary" routerLink="/profile">Go to your profile</a>
+      <ng-template #visitor>
+        <a class="btn btn-primary" routerLink="/register">Create an account</a>
+        <a class="btn btn-secondary" routerLink="/login">I already have an account</a>
+      </ng-template>
+    </div>
+  </ng-container>
+</section>

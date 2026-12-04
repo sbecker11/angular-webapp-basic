@@ -1,0 +1,32 @@
+<ng-container *ngIf="auth.state$ | async as state">
+  <p *ngIf="state.status === 'loading'" class="muted">Loading…</p>
+  <section *ngIf="state.status === 'ready' && !state.user" class="card">
+    <h1>Log in</h1>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form">
+      <app-alert *ngIf="formError" kind="error">{{ formError }}</app-alert>
+      <app-form-field
+        label="Email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        [control]="form.controls.email"
+      ></app-form-field>
+      <app-form-field
+        label="Password"
+        name="password"
+        type="password"
+        autocomplete="current-password"
+        [control]="form.controls.password"
+        [reminder]="reminder"
+      ></app-form-field>
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="submitting || form.invalid || (services.down$ | async)"
+      >
+        Log in
+      </button>
+    </form>
+    <p class="muted">New here? <a routerLink="/register">Create an account</a></p>
+  </section>
+</ng-container>

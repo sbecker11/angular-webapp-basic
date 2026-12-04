@@ -1,0 +1,20 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <div
+    #dialog
+    [attr.role]="dialogRole"
+    aria-modal="true"
+    [attr.aria-labelledby]="titleId"
+    [attr.aria-describedby]="bodyId"
+    class="modal"
+    (click)="$event.stopPropagation()"
+    (keydown)="onKeyDown($event)"
+  >
+    <h2 [id]="titleId">{{ heading }}</h2>
+    <div [id]="bodyId" class="modal-body">
+      <ng-content></ng-content>
+    </div>
+    <div class="modal-actions">
+      <ng-content select="[modalAction]"></ng-content>
+    </div>
+  </div>
+</div>

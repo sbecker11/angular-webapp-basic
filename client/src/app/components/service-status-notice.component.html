@@ -1,0 +1,37 @@
+<ng-container *ngIf="unavailable.length > 0">
+  <p *ngIf="allAcknowledged; else dialog" class="service-banner" role="status">
+    <span class="container">
+      Unavailable: {{ names }}. The buttons that need it are turned off.
+      <button type="button" class="btn-link" (click)="acknowledged = []">Details</button>
+    </span>
+  </p>
+  <!-- Open for any outage not yet dismissed, including one that starts during another. -->
+  <ng-template #dialog>
+    <app-modal
+      dialogRole="alertdialog"
+      [heading]="unavailable.length > 1 ? 'Services unavailable' : 'Service unavailable'"
+      (closed)="dismiss()"
+    >
+      <p>
+        {{
+          unavailable.length > 1
+            ? 'These parts of the system are not responding:'
+            : 'This part of the system is not responding:'
+        }}
+      </p>
+      <ul class="service-list">
+        <li *ngFor="let name of unavailable">
+          <strong>{{ SERVICES[name].name }}</strong> — {{ SERVICES[name].effect }}
+        </li>
+      </ul>
+      <p>
+        The buttons that need it are turned off. This page keeps checking and turns them back on by
+        itself.
+      </p>
+      <button modalAction type="button" class="btn btn-secondary" (click)="checkNow()" [disabled]="checking">
+        {{ checking ? 'Checking…' : 'Check again' }}
+      </button>
+      <button modalAction type="button" class="btn btn-primary" (click)="dismiss()" data-autofocus>OK</button>
+    </app-modal>
+  </ng-template>
+</ng-container>

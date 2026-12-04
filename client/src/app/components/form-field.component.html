@@ -1,0 +1,66 @@
+<div class="field">
+  <label [for]="id">{{ label }}</label>
+  <div *ngIf="isPassword; else plain" class="password-input" [class.has-reminder]="reminder !== undefined">
+    <ng-container *ngTemplateOutlet="input"></ng-container>
+    <!-- Named after their field, because a page can have several. Not submit buttons. -->
+    <div class="password-actions">
+      <button
+        *ngIf="reminder !== undefined"
+        type="button"
+        class="password-action"
+        [attr.aria-label]="'Password hint: ' + label"
+        title="Password hint"
+        (click)="remind()"
+      >
+        ?
+      </button>
+      <button
+        type="button"
+        class="password-action"
+        [attr.aria-label]="(revealed ? 'Hide' : 'Show') + ': ' + label"
+        [title]="revealed ? 'Hide' : 'Show'"
+        [attr.aria-controls]="id"
+        (click)="revealed = !revealed"
+      >
+        <!-- An eye, or an eye struck through. Drawn here so no icon library is needed; it takes
+             the button's text colour. The button carries the name, so the drawing is hidden
+             from screen readers. -->
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="3" />
+          <path *ngIf="revealed" d="M4 4l16 16" />
+        </svg>
+      </button>
+    </div>
+  </div>
+  <ng-template #plain>
+    <ng-container *ngTemplateOutlet="input"></ng-container>
+  </ng-template>
+  <p *ngIf="isPassword && reminding && reminder !== undefined" class="hint" role="status">{{ reminder }}</p>
+  <p *ngIf="hint" [id]="hintId" class="hint">{{ hint }}</p>
+  <p *ngIf="message" [id]="errorId" class="field-error">{{ message }}</p>
+</div>
+
+<!-- The input itself, the same whether or not the password buttons go round it. -->
+<ng-template #input>
+  <input
+    [id]="id"
+    [formControl]="control"
+    [attr.type]="isPassword && revealed ? 'text' : type"
+    [attr.name]="name"
+    [attr.autocomplete]="autocomplete"
+    [attr.maxlength]="maxlength"
+    [attr.aria-invalid]="message ? 'true' : null"
+    [attr.aria-describedby]="describedBy"
+    [attr.data-autofocus]="autofocus ? '' : null"
+  />
+</ng-template>

@@ -1,0 +1,46 @@
+<ng-container *ngIf="auth.state$ | async as state">
+  <p *ngIf="state.status === 'loading'" class="muted">Loading…</p>
+  <section *ngIf="state.status === 'ready' && !state.user" class="card">
+    <h1>Create your account</h1>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form">
+      <app-alert *ngIf="formError" kind="error">{{ formError }}</app-alert>
+      <app-form-field
+        label="Name"
+        name="displayName"
+        autocomplete="name"
+        [control]="form.controls.displayName"
+        [error]="fieldErrors['displayName'] ?? null"
+      ></app-form-field>
+      <app-form-field
+        label="Email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        [control]="form.controls.email"
+        [error]="fieldErrors['email'] ?? null"
+      ></app-form-field>
+      <app-form-field
+        label="Password"
+        name="password"
+        type="password"
+        autocomplete="new-password"
+        [control]="form.controls.password"
+        [error]="fieldErrors['password'] ?? null"
+        hint="At least 8 characters."
+      ></app-form-field>
+      <app-form-field
+        label="Password hint (optional)"
+        name="passwordHint"
+        autocomplete="off"
+        [maxlength]="MAX_PASSWORD_HINT_LENGTH"
+        [control]="form.controls.passwordHint"
+        [error]="fieldErrors['passwordHint'] ?? null"
+        hint="A reminder only you will see, when signed in. Do not put the password in it."
+      ></app-form-field>
+      <button type="submit" class="btn btn-primary" [disabled]="submitting || (services.down$ | async)">
+        Create account
+      </button>
+    </form>
+    <p class="muted">Already registered? <a routerLink="/login">Log in</a></p>
+  </section>
+</ng-container>

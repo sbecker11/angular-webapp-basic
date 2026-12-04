@@ -1,0 +1,303 @@
+# angular-webapp-basic
+
+The same small full-stack web app as
+[react-webapp-basic](https://github.com/sbecker11/react-webapp-basic), with the web app
+written in Angular instead of React: Angular + TypeScript, Express, PostgreSQL in Docker,
+with tests on both sides.
+
+**It is the "before" half of a migration template.** The server, the pages, the wording, the
+CSS and the tests are the same in both projects; only the client framework differs. Put the
+two side by side to see how each Angular piece is written in React. See
+[Migrating to React](#migrating-to-react).
+
+**Pages:** home, register, log in, profile, change password.
+**Log in, Profile and Change password check their fields as you type.** Each field that is
+empty or wrong says so underneath, from the moment the page opens, and the page's button stays
+disabled, and grey, until every field is right. Optional fields may stay empty.
+**Profile:** change your name and email. Save changes opens a dialog that asks for your
+current password; nothing is sent until you give it, and a wrong one keeps the dialog open for
+another try. A new email also signs out your other devices. Save changes also stays disabled
+until something differs from what is saved.
+**Change password** has its own page, linked from the profile. It has four fields: current
+password, new password, an optional hint for the new password, and the new password again;
+its button stays disabled until the three passwords are filled in and the two new ones match.
+Pressing the button goes to the home page and asks "Change your password?" there, before
+anything is sent; cancelling leaves you on the home page. Once it is done a second dialog
+says so, and your other devices are signed out. If the change is refused, a wrong current
+password for instance, a dialog on the home page gives the reason; you stay on the home page
+and the form does not keep what you typed.
+**Dark theme only.** There is no light theme and no theme setting.
+**Password fields** have an eye button at their right edge that shows what was typed and
+hides it again. Every password field has one, the dialogs' included.
+**Password hint (optional).** You can save a reminder for your password when you register,
+and a new one whenever you change the password; a new password with no hint clears the old
+hint. When a hint is saved, a **?** button to the left of the eye on every "Current password"
+field shows it under the field for two seconds; with no hint saved there is no **?** button.
+The login page has the same **?** on its Password field: it appears a moment after you finish
+typing an email that has a hint, and goes when the email changes. That means anyone who types
+your email there can read your hint, so write one that helps only you.
+The hint is stored as written, so one that contains the password is refused.
+**Log out** goes to the home page first, then asks "Log out?" there. Cancelling leaves you
+signed in on the home page.
+
+## Run it
+
+Needs Node 22.22.3 or newer (Angular 22 asks for it) and Docker. With nvm, `nvm use` picks
+Node 22 from `.nvmrc`.
+
+First time only:
+
+```bash
+cp .env.example .env
+npm install
+```
+
+Every time:
+
+```bash
+npm run dev
+```
+
+`npm run dev` starts PostgreSQL first (it runs `npm run db:up` for you, which needs Docker
+running), then the API and the web app.
+
+It then opens http://localhost:4202 in your browser, once the API answers and the first
+build is served. If the API has not answered after ten seconds, the page opens anyway. To
+start without opening a browser: `BROWSER=none npm run dev`.
+
+Before starting anything, `npm run dev` and `npm run db:up` check the ports they are about
+to use. If another project's container or another program holds one, they name it and stop.
+A second `npm run dev` is told the first is still running. This project's own database
+container being up already is fine.
+
+If the API still finds no database when it starts, it prints one line saying so and stops,
+instead of a stack trace: run `npm run db:up` and restart `npm run dev`. It does the same
+when a PostgreSQL answers but refuses the login, which usually means another project's
+database has taken port 5434. `npm test` makes the same two checks before it runs anything.
+
+To stop: Ctrl-C in the terminal running `npm run dev` stops the API and the web app but
+leaves PostgreSQL running; `npm run db:down` stops that. Or, from any
+terminal, `npm run stop` does both.
+
+## The commands
+
+| Command | What it does |
+|---|---|
+| `npm run db:up` | Start PostgreSQL in Docker and wait until it is ready |
+| `npm run db:down` | Stop PostgreSQL (your data is kept) |
+| `npm run dev` | Start PostgreSQL if it is not running, then the API and the web app, and open the app in your browser; both reload when you save a file |
+| `npm run dev:stop` | Stop the API and the web app from any terminal. PostgreSQL keeps running. Only stops servers running from this folder (macOS and Linux) |
+| `npm run stop` | Stop everything from any terminal: the API, the web app and PostgreSQL (your data is kept) |
+| `npm run list-users` | Print every user's id, name, email and creation date in the terminal |
+| `npm run delete-user-email -- someone@example.com` | Delete the user with that email, and their sessions. No confirmation, no undo |
+| `npm run force-password -- someone@example.com "new password" "hint"` | Set that user's password without the current one, for someone who forgot theirs. The hint is optional; without one the old hint is cleared. Signs them out everywhere. No confirmation, no undo. npm repeats the command, password included, on screen: add `-s` (`npm run -s force-password -- …`) to stop that |
+| `npm run health-check` | Say whether the API server and the database are up, and how to start whichever is not. Exits with 1 if either is down |
+| `npm test` | Run all tests (needs `db:up` first; if the database does not answer it says so in one line and runs no tests), each half followed by a coverage table. Browsable pages go to `server/coverage/` and `client/coverage/` |
+| `npm run typecheck` | Check types in both halves, the Angular templates included |
+| `npm run build` | Production build of both halves |
+
+## How it fits together
+
+```
+browser ──> Angular dev server :4202 ──/api──> Express :3004 ──> PostgreSQL :5434
+```
+
+The browser only talks to port 4202. The dev server forwards anything under `/api` to
+Express (`client/proxy.conf.mjs`), so there is no CORS setup and the login cookie just works.
+The API creates its database tables by itself when it starts.
+
+## Running next to the React apps
+
+The three apps share nothing, so all can run at the same time. None of this one's ports is a
+usual default, so an Angular app on 4200 can run as well:
+
+| | angular-webapp-basic | react-webapp-basic | react-webapp-plus |
+|---|---|---|---|
+| Web app (`npm run dev`) | http://localhost:4202 | http://localhost:5175 | http://localhost:5173 |
+| API (`npm run dev`) | port 3004 | port 3002 | port 3000 |
+| PostgreSQL | port 5434 | port 5433 | port 5432 |
+| Databases | `angular_basic`, `angular_basic_test` | `basic`, `basic_test` | `plus`, `plus_test` |
+| Docker containers | `angular-webapp-basic-db-1` | `react-webapp-basic-db-1` | `react-webapp-plus-db-1`, `-mail-1`, `-api-1`, `-web-1` |
+| Session cookie | `angular_basic_sid` | `basic_sid` | `plus_sid` |
+
+You can be signed in to all three in the same browser: each app has its own session cookie.
+That matters because browsers share cookies between every port on `localhost`. To move this
+app to other ports, change `WEB_PORT`, `API_PORT` and `POSTGRES_PORT` in `.env` (and the two
+`DATABASE_URL` lines to match `POSTGRES_PORT`).
+
+## Where things are
+
+```
+client/src/app
+  app.module.ts          every component is declared here (NgModule style)
+  app-routing.module.ts  the routes
+  pages/        one component per page (.ts and .html)
+  components/   layout, form-field, alert, modal, confirm-dialog,
+                password-dialog (asks for the current password),
+                service-status-notice (outage dialog)
+  auth/         auth.service (who is signed in), auth.guard, password-change.service and
+                its dialogs (asks and sends a password change over the home page)
+  status/       service-status.service (which back-end services are down)
+  api/          HTTP interceptor and typed API calls
+  lib/          form validation rules, their Reactive Forms adapters,
+                error-code-to-message table
+client/src/styles/       tokens.css (colours, spacing; dark only), global.css
+client/src/test/         test helpers: scripted fetch, renderApp
+client/scripts/          dev.mjs (what `npm run dev` runs for the web app)
+client/proxy.conf.mjs    forwards /api to Express
+server/src
+  http/         routes, input validation, session cookie
+  services/     auth.ts — all account rules
+  repos/        SQL, one file per table
+  security/     password hashing, token generation
+server/migrations/   SQL files that create the tables, applied in name order
+docker-compose.yml   PostgreSQL
+.env                 settings for both halves (copied from .env.example)
+```
+
+A request travels `http/` → `services/` → `repos/` → PostgreSQL. The server is
+react-webapp-basic's, unchanged apart from names and ports.
+
+## Which Angular this is
+
+Angular 22, written in the **classic style** that most existing Angular apps use, because
+that is what a migration starts from:
+
+- NgModules (`standalone: false`), not standalone components
+- zone.js change detection, not zoneless and not signals
+- services holding RxJS `BehaviorSubject`s, read in templates with the `async` pipe
+- Reactive Forms (`FormBuilder`, validators)
+- `HttpClient` with a class `HttpInterceptor`, a class `CanActivate` guard
+- `*ngIf` and `*ngFor`, constructor injection, `login.component.ts` file names
+
+If the app you are migrating is newer-style Angular (standalone components, signals,
+`@if`), the mapping below still holds; signals map to `useState`/`useMemo` even more directly
+than `BehaviorSubject`s do.
+
+## Migrating to React
+
+Both projects have the same folders, so each Angular file has a React file to compare it
+with. Paths on the left are under `client/src/app/` here; on the right, under `client/src/`
+in react-webapp-basic.
+
+| Angular (this project) | React (react-webapp-basic) | What changes |
+|---|---|---|
+| `main.ts`, `app.module.ts`, `app.component.ts` | `main.tsx`, `App.tsx` | The module's declarations and providers go away: components are imported where they are used, providers become components wrapped around the routes |
+| `app-routing.module.ts` | the `<Routes>` in `App.tsx` | Route table → route elements |
+| `auth/auth.guard.ts` | `auth/ProtectedRoute.tsx` | A guard decides before the page is created; a wrapper component decides while rendering, and shows "Loading…" itself |
+| `auth/auth.service.ts` | `auth/AuthContext.tsx` | `BehaviorSubject` in a root service → `useState` in a context provider; `state$ \| async` → `useAuth()` |
+| `auth/password-change.service.ts`, `auth/password-change-dialogs.component.*` | `auth/PasswordChange.tsx` | Service fields plus a component → one provider that holds the state and renders the dialogs |
+| `status/service-status.service.ts` | `status/ServiceStatusContext.tsx` | `interval` inside `switchMap` → `useEffect` with a timer and its cleanup |
+| `api/api.interceptor.ts`, `api/api-error.ts`, `api/server-trouble.service.ts` | `api/client.ts` | `HttpClient` + interceptor → one `fetch` wrapper |
+| `api/auth-api.service.ts` | `api/auth.ts` | Methods returning Observables → functions returning Promises |
+| `api/health-api.service.ts` | `api/health.ts` | The same |
+| `components/layout.component.*` | `components/Layout.tsx` | `<router-outlet>` → `<Outlet>`, `routerLinkActive` → `<NavLink>` |
+| `components/form-field.component.*` | `components/FormField.tsx` | Takes a `FormControl`; the React one takes `value`, `onChange` and `error` |
+| `components/modal.component.*` | `components/Modal.tsx` | `<ng-content>` and `<ng-content select="[modalAction]">` → `children` and an `actions` prop |
+| `components/confirm-dialog.component.ts`, `password-dialog.component.*`, `alert.component.ts`, `service-status-notice.component.*` | `ConfirmDialog.tsx`, `PasswordDialog.tsx`, `Alert.tsx`, `ServiceStatusNotice.tsx` | `@Input()` → props, `@Output()` → callback props |
+| `pages/*.component.ts` + `.html` | `pages/*Page.tsx` | Class and template → one function; see the next table |
+| `lib/validation.ts`, `lib/messages.ts` | the same files | Nothing: plain TypeScript, identical in both. Move these first |
+| `lib/validators.ts` | none | Only adapts the rules to Reactive Forms. React calls the rules directly while rendering |
+| `lib/ids.ts` | none | React has `useId` |
+| `../styles/tokens.css`, `../styles/global.css` | the same files | One rule less: see below |
+| `app.spec.ts`, `service-status.spec.ts`, `pages/login.component.spec.ts`, `../test/helpers.ts` | `App.test.tsx`, `ServiceStatus.test.tsx`, `pages/LoginPage.test.tsx`, `test/helpers.tsx` | The same 71 tests; see "The tests carry over" |
+
+How the ideas map:
+
+| In Angular | In React |
+|---|---|
+| `@Injectable({ providedIn: 'root' })` service with a `BehaviorSubject` | Context provider with `useState`, read through a `useX()` hook |
+| `value$ \| async` in a template | the hook's value; the component re-renders when it changes |
+| `@Input()` / `@Output()` + `EventEmitter` | props / callback props |
+| `<ng-content>` | `children` |
+| `*ngIf`, `*ngFor` | `cond && <X />`, `list.map(...)` with a `key` |
+| Reactive Forms: `FormGroup`, validators, `form.invalid` | `useState` per field; errors worked out from the values on every render |
+| A validator that depends on another field, re-run with `updateValueAndValidity()` | Nothing to do: every render works all errors out again |
+| `HttpInterceptor` | a `fetch` wrapper every call goes through |
+| `CanActivate` guard, `RedirectCommand` with `state` | a wrapper route component, `<Navigate state={...}>` |
+| `router.navigateByUrl(...)` | `useNavigate()` |
+| `subscribe` in the constructor, `unsubscribe` in `ngOnDestroy` | `useEffect` returning its cleanup |
+| `switchMap(() => timer(500))` to wait for typing to stop | `useEffect` with `setTimeout`, cleared in the cleanup |
+| `{{ date \| date: 'longDate' }}` | `Intl.DateTimeFormat` |
+| Component host element (`<app-login>`) in the page | No such element: a component adds only what it returns |
+| Zone.js redraws after every event and timer | A redraw happens when state is set |
+
+Two things here exist only because of Angular and have no React counterpart to migrate:
+
+- **The host-element rule** at the top of `global.css` (`app-root, app-layout, … { display:
+  contents; }`). Each Angular component leaves its own tag in the page; this rule keeps those
+  tags out of the layout, so the rest of the CSS is the React project's, unchanged.
+- **`changeDetection: ChangeDetectionStrategy.Eager`** on every component. Angular 22 made
+  OnPush the default; classic apps were written for the older default, so each component
+  asks for it by name.
+
+### The tests carry over
+
+The client tests mount the whole app at a URL, script `fetch`, and then click and type as a
+user would, finding things by role and label. Nothing in a test body names a component, a
+service or a module, so the same 71 tests run against both clients (Angular's `HttpClient`
+sends its requests with `fetch`, which is why the same scripted server works). That makes
+them a migration safety net: port a page, and its tests should pass again without being
+rewritten.
+
+What differs between the two test suites, and nothing else:
+
+- imports come from `@testing-library/angular`, and `act` from `test/helpers`
+- `renderApp(...)` is awaited
+- typing into a field with `fireEvent` uses `fireEvent.input(...)`; React's is
+  `fireEvent.change(...)`
+- three tests wait for the page they act on (`findBy…`, or waiting for a heading) where the
+  React tests could look at once, because Angular's router shows a guarded page a moment
+  later. What they assert is the same
+
+### A workable order
+
+1. Copy `lib/validation.ts`, `lib/messages.ts` and the CSS. They do not change.
+2. Port the test helpers and the tests, so there is something to run against.
+3. Port the services as context providers: API calls, service status, auth.
+4. Port the shared components: FormField, Modal and the dialogs, Layout.
+5. Port the pages one at a time, running that page's tests after each.
+
+## API
+
+All bodies are JSON. Errors are `{ "error": { "code": "...", "fields"?: { ... } } }`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/auth/register` | Create account, start session |
+| POST | `/api/auth/login` | Start session |
+| POST | `/api/auth/logout` | End session |
+| POST | `/api/auth/password-hint` | The saved hint for an email, or `null` (used by the login page) |
+| GET | `/api/me` | Current user |
+| PATCH | `/api/me` | Change the name; with `currentPassword`, also the email and password (a new password takes an optional `passwordHint`) |
+| GET | `/api/health` | Whether the database is up: `{ status, services: { database } }`; 503 while it is down |
+
+## Design decisions
+
+- **Sessions are random tokens in an httpOnly cookie**, stored hashed in PostgreSQL, rather
+  than JWTs. Logging out deletes the session, so it stops working at once.
+- **Changing the name, email or password needs the current password**, not just a session.
+  The server checks it; the dialog on the profile page is only how the page asks. A new email
+  or password also signs out every other device, so a session left open on a shared computer
+  cannot take the account over. A new name signs nobody out.
+- **A database outage does not take the API down.** While the database is unreachable each
+  request that needs it answers 500 `internal_error`; when it is back, requests work again
+  with no restart. The pool's `error` handler in `server/src/db.ts` is what makes this so.
+- **The page says which service is down, and turns off what cannot work.** It asks
+  `/api/health` on load, every 30 seconds (every 5 during an outage), and at once when a call
+  fails. A modal dialog then names what is unavailable: the API server (no usable answer at
+  all) or the database. Log in, Create account, Save changes and Log out are disabled until
+  it is back. Dismissing the dialog leaves a notice under the header. A page loaded during
+  an outage waits instead of showing the visitor as logged out, and picks the session up
+  again by itself afterwards.
+- **Requests are same-origin** through the dev server's proxy. `sameSite=lax` on the cookie is
+  the CSRF defence.
+- **The server returns error codes; the client owns the wording**, in
+  `client/src/app/lib/messages.ts`.
+- **Dependencies are passed in.** `createApp` and `createAuthService` take the database pool
+  and config as arguments, so tests run the real code against a real test database.
+- **Migrations are plain SQL files** run by a small runner, tracked in `schema_migrations`.
+
+## Not included
+
+See "Known gaps" at the end of `CLAUDE.md`.

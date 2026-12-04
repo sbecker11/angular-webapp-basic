@@ -1,0 +1,47 @@
+<section *ngIf="auth.user$ | async as user" class="card">
+  <h1>Your profile</h1>
+  <dl class="facts">
+    <dt>Member since</dt>
+    <dd>{{ user.createdAt | date: 'longDate' }}</dd>
+  </dl>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="form">
+    <app-alert *ngIf="formError" kind="error">{{ formError }}</app-alert>
+    <app-alert *ngIf="savedMessage" kind="success">{{ savedMessage }}</app-alert>
+    <app-form-field
+      label="Name"
+      name="displayName"
+      autocomplete="name"
+      [control]="form.controls.displayName"
+    ></app-form-field>
+    <app-form-field
+      label="Email"
+      name="email"
+      type="email"
+      autocomplete="email"
+      [control]="form.controls.email"
+    ></app-form-field>
+
+    <button
+      type="submit"
+      class="btn btn-primary"
+      [disabled]="submitting || !hasChanges(user) || form.invalid || (services.down$ | async)"
+    >
+      Save changes
+    </button>
+  </form>
+  <p><a routerLink="/profile/password">Change password</a></p>
+
+  <!-- An outage that starts while the question is open withdraws it: saving cannot work. -->
+  <app-password-dialog
+    *ngIf="askingPassword && !(services.down$ | async)"
+    heading="Enter your current password"
+    [message]="promptMessage(user)"
+    confirmLabel="Save changes"
+    cancelLabel="Cancel"
+    [error]="passwordError"
+    [busy]="submitting"
+    (confirmed)="save(user, $event)"
+    (cancelled)="askingPassword = false"
+  ></app-password-dialog>
+</section>
