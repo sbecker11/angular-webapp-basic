@@ -10,6 +10,115 @@ CSS and the tests are the same in both projects; only the client framework diffe
 two side by side to see how each Angular piece is written in React. See
 [Migrating to React](#migrating-to-react).
 
+## Architecture at a glance
+
+Two diagrams to find your way around the code. Each box is a file or a folder; a solid arrow
+points from the code that calls to the code it calls, and a dotted arrow says what it means.
+
+### Client
+
+```mermaid
+flowchart TD
+  main["main.ts, app.module.ts<br/>AppModule declares<br/>every component and<br/>provides HttpClient"]
+  routes["app-routing.module.ts<br/>the route table"]
+  layout["components/<br/>layout.component<br/>header, nav, router-outlet,<br/>Log out dialog"]
+  pages["pages/<br/>home · register<br/>login · not-found<br/>behind auth/auth.guard.ts:<br/>profile<br/>change-password"]
+  components["components/<br/>form-field · alert<br/>password-dialog<br/>confirm-dialog<br/>service-status-notice<br/>modal, under every dialog"]
+  lib["lib/<br/>validation.ts<br/>the field rules<br/>validators.ts<br/>the rules as validators<br/>messages.ts<br/>error code to wording"]
+
+  subgraph state["State · root services holding RxJS subjects"]
+    passwordChange["auth/<br/>password-change.service.ts<br/>asks and sends<br/>a password change"]
+    authService["auth/auth.service.ts<br/>who is signed in"]
+    statusService["status/<br/>service-status.service.ts<br/>which services are down"]
+  end
+
+  subgraph apiLayer["api/"]
+    authApi["auth-api.service.ts<br/>typed calls"]
+    interceptor["HttpClient and<br/>api.interceptor.ts<br/>a failed call<br/>becomes an ApiError"]
+    healthApi["health-api.service.ts<br/>GET /api/health"]
+  end
+
+  proxy["Angular dev server<br/>port 4202, forwards /api<br/>(proxy.conf.mjs)"]
+  express["Express API<br/>port 3004"]
+
+  main --> routes --> layout --> pages
+  pages --> components & lib & state
+  passwordChange --> authService --> statusService
+  authService --> authApi --> interceptor
+  statusService --> healthApi --> interceptor
+  interceptor -. "reports server trouble" .-> statusService
+  interceptor --> proxy --> express
+```
+
+Folders: [pages](client/src/app/pages) · [components](client/src/app/components) ·
+[auth](client/src/app/auth) · [status](client/src/app/status) · [api](client/src/app/api) ·
+[lib](client/src/app/lib). The full list is under [Where things are](#where-things-are), and
+the React file for each of these under [Migrating to React](#migrating-to-react).
+
+### Server
+
+```mermaid
+flowchart TD
+  web["Web app in the browser<br/>/api requests carry<br/>the session cookie"]
+
+  subgraph api["Express API · server/src · port 3004"]
+    entry["server.ts<br/>reads .env, builds the pool,<br/>wires and starts it all"]
+
+    subgraph appbox["app.ts · createApp"]
+      mw["helmet, JSON body, cookies<br/>rate limit, error handler"]
+      healthRoute["GET /api/health"]
+    end
+
+    subgraph http["http/ · parse the input, shape the answer"]
+      authRoutes["authRoutes.ts<br/>register · login<br/>password-hint · logout"]
+      meRoutes["meRoutes.ts<br/>GET and PATCH /api/me"]
+      session["session.ts<br/>session cookie, requireUser"]
+      validation["validation.ts<br/>zod schemas"]
+    end
+
+    subgraph services["services/ · every account rule"]
+      auth["auth.ts"]
+    end
+
+    subgraph security["security/"]
+      passwords["passwords.ts<br/>scrypt password hashes"]
+      tokens["tokens.ts<br/>random tokens, SHA-256"]
+    end
+
+    subgraph repos["repos/ · the only SQL"]
+      users["users.ts"]
+      sessions["sessions.ts"]
+    end
+
+    health["health.ts"]
+    db["db.ts<br/>connection pool, withTransaction"]
+    migrate["migrate.ts"]
+  end
+
+  cli["cli/ · terminal commands<br/>list-users<br/>delete-user-email<br/>force-password<br/>health-check"]
+  sql["migrations/*.sql"]
+  pg[("PostgreSQL · port 5434<br/>users · sessions<br/>schema_migrations")]
+
+  web --> mw
+  mw --> healthRoute & authRoutes & meRoutes
+  authRoutes & meRoutes --> validation & session
+  authRoutes & meRoutes & session --> auth
+  auth --> passwords & tokens & users & sessions
+  healthRoute --> health
+  users & sessions & health & migrate --> db
+  db --> pg
+  migrate --> sql
+  entry -. "at start" .-> migrate
+  entry -. "builds" .-> mw
+  cli --> auth & users & health
+```
+
+Folders: [http](server/src/http) · [services](server/src/services) ·
+[repos](server/src/repos) · [security](server/src/security) · [cli](server/src/cli) ·
+[migrations](server/migrations). The rules each layer keeps are in `CLAUDE.md`.
+
+## What the app does
+
 **Pages:** home, register, log in, profile, change password.
 **Log in, Profile and Change password check their fields as you type.** Each field that is
 empty or wrong says so underneath, from the moment the page opens, and the page's button stays
