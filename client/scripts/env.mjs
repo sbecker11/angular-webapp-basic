@@ -17,7 +17,7 @@ export function rootEnv() {
 }
 
 // The defaults are not the usual 4200 and 3000, so this app can run next to another Angular
-// app, react-webapp-basic and react-webapp-plus.
+// app and other local servers.
 const env = rootEnv();
 export const WEB_PORT = Number(env.WEB_PORT || 4202);
 export const API_PORT = Number(env.API_PORT || 3004);

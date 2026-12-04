@@ -4,22 +4,17 @@ Instructions for any AI agent working in this repository. Read this before chang
 
 ## What this is
 
-react-webapp-basic with the client written in Angular: register, log in, profile, change
-password. It is the Angular half of a migration template: the two projects are meant to be
-read side by side, file by file. **Keep them in step.** A behaviour or wording change made
-here belongs in react-webapp-basic too, and the other way round; say so in the change if you
-only made one. Keep it simple: do not add options, settings or abstractions the task did not
-ask for.
+A deliberately small full-stack web app with an Angular client: register, log in, profile,
+change password. It is a simple example to copy from and build on. Keep it simple: do not add
+options, settings or abstractions the task did not ask for.
 
 - `client/` — Angular 22 + TypeScript, built with the Angular CLI (`@angular/build`).
-- `server/` — Express 5 + TypeScript. JSON API under `/api`. It is react-webapp-basic's
-  server; only names, ports and the cookie name differ.
+- `server/` — Express 5 + TypeScript. JSON API under `/api`.
 - PostgreSQL 16 runs from `docker-compose.yml`, on host port 5434.
 - Ports are deliberately not the usual defaults (web 4202, API 3004, PostgreSQL 5434), and
   the Compose project and databases have their own names (`angular_basic`,
-  `angular_basic_test`), so this app runs side by side with react-webapp-basic (5175, 3002,
-  5433), react-webapp-plus (5173, 3000, 5432) and an Angular app on 4200. Do not move them
-  back to the defaults. The session cookie is named `angular_basic_sid` for the same reason:
+  `angular_basic_test`), so this app runs side by side with other apps on the same machine,
+  an Angular app on 4200 included. Do not move them back to the defaults. The session cookie is named `angular_basic_sid` for the same reason:
   cookies ignore the port.
 - One `.env` at the root configures both sides. `.env.example` documents every variable.
   `client/scripts/env.mjs` reads it for the ports only.
@@ -100,12 +95,12 @@ which turns a failed one into an `ApiError` and reports server trouble to
   new code, add its wording to `client/src/app/lib/messages.ts`.
 - **CSS uses the tokens** in `client/src/styles/tokens.css` (`var(--color-…)`,
   `var(--space-…)`). No raw colours or pixel spacing in `global.css`. The app is dark only,
-  on purpose: do not add a light theme or a theme setting unless asked. All CSS is global, as
-  in the React project; components have no styles of their own.
+  on purpose: do not add a light theme or a theme setting unless asked. All CSS is global;
+  components have no styles of their own.
 - **A new component's selector goes in the `display: contents` rule** at the top of
   `global.css`. Angular leaves each component's own element (`<app-form-field>`) in the page;
-  that rule keeps those elements out of the layout, so the rest of the CSS is the React
-  project's, unchanged. A component missed there breaks flex and grid layouts around it.
+  that rule keeps those elements out of the layout, so the rest of the CSS can ignore them.
+  A component missed there breaks flex and grid layouts around it.
 - **Do not name an input after an HTML attribute** (`role`, `title`, `id`). Written as a
   plain attribute it also lands on the component's host element: an `<app-modal role="…">`
   became a second dialog for screen readers. That is why Modal's inputs are `dialogRole` and
@@ -123,7 +118,7 @@ which turns a failed one into an `ApiError` and reports server trouble to
   (`server/src/cli/health-check.ts`) needs the same probe, plus a name and a start hint.
 - **Forms** are Reactive Forms drawn with `<app-form-field>`, which takes the `FormControl`
   and keeps labels, hints and errors accessible. The rules are plain functions in
-  `lib/validation.ts` (identical to the React project's); `rule()` and `ruleWith()` in
+  `lib/validation.ts`; `rule()` and `ruleWith()` in
   `lib/validators.ts` turn them into validators whose error is `{ message }`. The Log in,
   Profile and Change password forms validate as you type: every field that is empty or wrong
   shows its message from the first draw (no "touched" checks), and the submit button is
@@ -197,11 +192,11 @@ say why.
   and every service run for real. Query by role and label, as a user would.
   `'GET /api/health': health('database')` scripts an outage; a handler that throws is a
   request that got no answer. `src/app/service-status.spec.ts` covers the outage dialog.
-- **The client tests are the React project's tests**, and are the check that the two apps
-  behave alike. Keep a test's body free of Angular (no `TestBed`, no component classes, no
-  injected services) so it can run against either client. The differences are confined to:
-  imports from `@testing-library/angular`; `await renderApp(...)`; `fireEvent.input(...)`
-  where React's has `fireEvent.change(...)`; `act` imported from `test/helpers` (it runs the
+- **Keep a test's body free of Angular** (no `TestBed`, no component classes, no injected
+  services). The client tests check what the app does, not how it is built, and must keep
+  passing when the code behind a page is rewritten. What is specific to Angular is confined
+  to: imports from `@testing-library/angular`; `await renderApp(...)`; `fireEvent.input(...)`
+  to type with `fireEvent`; `act` imported from `test/helpers` (it runs the
   action, waits for it if it returns a promise, such as a fake-timer advance, and then
   redraws); and `findBy…` where a guarded page arrives a moment after the navigation.
 - **Timers:** tests that use fake timers advance them inside `act(() =>
@@ -246,7 +241,3 @@ say why.
 - Rate limiting is in-memory, so it is per process.
 - Migrations run when the API starts, which suits one server process, not several.
 - No production serving of the client build, no CI pipeline, no deployment config.
-
-The React version of this app is react-webapp-basic; the file-by-file mapping between the two
-is in `README.md` under "Migrating to React". The fuller sibling, react-webapp-plus, has
-password reset by email, Sign in with Google, two languages, and Docker images.

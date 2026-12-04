@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: angular_basic
     ports:
-      # 5434 on your machine: 5432 and 5433 are left to react-webapp-plus and react-webapp-basic.
+      # 5434 on your machine, not the usual 5432, so a PostgreSQL already running there is left alone.
       - "${POSTGRES_PORT:-5434}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
