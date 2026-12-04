@@ -148,6 +148,9 @@ which turns a failed one into an `ApiError` and reports server trouble to
 - **Links to a place on the same page need the path.** `index.html` has `<base href="/">`, so
   `href="#main"` would point at the home page; the skip link uses `skipLink` in
   `layout.component.ts`.
+- **The README shows the pages** with the screenshots in `docs/screenshots/` (880 pixels wide,
+  at double density, with a made-up account). A change to how a page looks means taking that
+  page's screenshot again.
 - **Client validation mirrors the server** (`client/src/app/lib/validation.ts` and
   `server/src/http/validation.ts`). Change both together; the server is the authority.
 - **Unsubscribe what you subscribe.** A component that calls `subscribe` keeps the
