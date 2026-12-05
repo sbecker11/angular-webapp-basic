@@ -174,7 +174,8 @@ that cannot work until it is back. It keeps checking by itself. More under
 ## Run it
 
 Needs Node 22.22.3 or newer (Angular 22 asks for it) and Docker. With nvm, `nvm use` picks
-Node 22 from `.nvmrc`.
+Node 22 from `.nvmrc`. The Angular CLI does not need to be installed globally: `npm install`
+puts it inside the project ([why](#no-global-angular-cli)).
 
 First time only:
 
@@ -274,6 +275,44 @@ the way to run part of the tests.
 | `npx -w client ng test` | The client tests in watch mode |
 | `npx -w client ng build` | The same as `npm run build -w client` |
 | `npx -w client ng version` | The same as `npm run ng -w client -- version` |
+
+### No global Angular CLI
+
+Most Angular tutorials start with `npm install -g @angular/cli`. This project does not need
+that and does not use it. The CLI is a dev dependency of `client`, so `npm install` puts it
+in `node_modules`, and every script and `npx` command above runs that copy.
+
+What that gives:
+
+- **The CLI version is part of the project.** `client/package.json` asks for it and
+  `package-lock.json` records the exact version (22.3.0 today). Everyone who clones the
+  repository builds with the same CLI, and so would a CI server.
+- **The CLI always matches the Angular it builds.** `@angular/cli`, `@angular/build` and
+  `@angular/core` are installed together, at the same major version. A global CLI is whatever
+  was current on the day it was installed, which can be years away from the app's Angular.
+- **Other projects are not affected.** Each project carries its own CLI, so an app on an
+  older Angular and this one can be worked on from the same machine.
+- **Setup stays at `npm install`.** There is no tool to install first and none to keep up to
+  date by hand, and deleting the folder removes all of it.
+- **Changing Node versions changes nothing.** nvm keeps a separate set of global packages for
+  each Node version, so after `nvm use` a global `ng` can be missing or be a different
+  version. The project's copy is the same one every time.
+- **An upgrade is a change you can review.** A new CLI version shows up as a diff in
+  `package.json` and `package-lock.json`, in the same commit as the Angular upgrade it
+  belongs to.
+
+To run a command that a tutorial writes as `ng …`, put `npx -w client` in front of it, from
+the repository root:
+
+```bash
+npx -w client ng generate component pages/example --flat --dry-run
+```
+
+`--flat` puts the files beside the other pages instead of in a folder of their own, and
+`--dry-run` lists what would be created without creating it.
+
+Starting a new project is the one job a global install is usually kept for, and `npx` does
+that as well, with the version named: `npx @angular/cli@22 new my-app`.
 
 ## How it fits together
 
